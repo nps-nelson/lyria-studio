@@ -589,7 +589,6 @@
                 lines.forEach(line => {
                     const words = line.trim().split(/\s+/);
                     if (words.length > 0 && words[0] !== '') totalWords += words.length;
-                    // Estimation syllabique française simple (voyelles)
                     totalSyllables += Math.max(1, (line.match(/[aeiouyàâäéèêëîïôöùûüÿœæ]/gi) || []).length);
                 });
             });
@@ -598,7 +597,6 @@
             document.getElementById('stat-lines').textContent = totalLines;
             document.getElementById('stat-syllables').textContent = totalSyllables;
 
-            // Durée estimée selon BPM (environ 120-140 mots par minute chantés)
             const minutes = Math.floor(totalWords / 130);
             const seconds = Math.floor(((totalWords / 130) % 1) * 60);
             document.getElementById('stat-duration').textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
@@ -617,7 +615,7 @@
             if (action === 'chorus') {
                 sample = `Refrain généré sur "${theme}" :\n\nDans le tumulte on cherche une lumière\nBriser le doute, franchir les frontières\nOn a le feu qui brûle dans les veines\nPour effacer nos peines.`;
             } else if (action === 'verse') {
-                sample = `Couplet inspiré par "${theme}" :\n\nLes heures tournent sur le cadran de verre\nJe pose mes rêves sur la poussière\Chaque seconde est un combat sans fin\nMais je trace enfin mon chemin.`;
+                sample = `Couplet inspiré par "${theme}" :\n\nLes heures tournent sur le cadran de verre\nJe pose mes rêves sur la poussière\nChaque seconde est un combat sans fin\nMais je trace enfin mon chemin.`;
             } else if (action === 'bridge') {
                 sample = `Pont mélodique (${theme}) :\n\nEt si tout s'arrête ici\nJe ne regrette rien de notre vie\nLe vent nous porte vers l'au-delà...`;
             } else if (action === 'metaphors') {
@@ -629,13 +627,21 @@
             box.textContent = sample;
         }
 
-        // --- DICTIONNAIRE DE RIMES (SIMULATEUR RICHE) ---
+        function aiHelpSection(id) {
+            const sec = songState.sections.find(s => s.id === id);
+            if (!sec) return;
+            sec.content += "\n(Suggestion IA) : Vers inspiré pour enrichir la rime.";
+            renderSections();
+            updateStats();
+        }
+
+        // --- DICTIONNAIRE DE RIMES ---
         const RHYME_DB = {
-            'amour': ['toujours', 'jour', 'court', 'détour', 'secours', 'bourour', 'entour'],
-            'nuit': ['produit', 'enfuit', 'conduit', 'bruit', 'uit', 'cuit', 'instruit'],
-            'cœur': ['peur', 'bonheur', 'douceur', 'fureur', 'seur', 'chaleur', 'couleur'],
-            'vie': ['partie', 'folie', 'onie', 'symbiose', 'harmonie', 'sortie', 'paradis'],
-            'temps': ['vent', 'printemps', 'dedans', 'longtemps', 'méditant', 'ardent']
+            'amour': ['toujours', 'jour', 'court', 'détour', 'secours', 'entour'],
+            'nuit': ['produit', 'enfuit', 'conduit', 'bruit', 'cuit', 'instruit'],
+            'cœur': ['peur', 'bonheur', 'douceur', 'fureur', 'chaleur', 'couleur'],
+            'vie': ['partie', 'folie', 'harmonie', 'sortie', 'paradis', 'infini'],
+            'temps': ['vent', 'printemps', 'dedans', 'longtemps', 'ardent']
         };
 
         function searchRhymes() {
@@ -720,16 +726,18 @@
         }
 
         function playClick(ctx) {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(880, ctx.currentTime);
-            gain.gain.setValueAtTime(0.5, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            osc.stop(ctx.currentTime + 0.05);
+            try {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                gain.gain.setValueAtTime(0.5, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.05);
+            } catch(e) {}
         }
 
         function setBpmFromSlider(val) {
@@ -740,7 +748,6 @@
 
         function playChordProgression(type) {
             const ctx = getAudioContext();
-            // Accords basiques (fréquences Hz pour C, G, Am, F)
             const chords = type === 'pop' ? [
                 [261.63, 329.63, 392.00], // C
                 [196.00, 246.94, 293.66], // G
@@ -755,18 +762,20 @@
 
             chords.forEach((chord, i) => {
                 setTimeout(() => {
-                    chord.forEach(freq => {
-                        const osc = ctx.createOscillator();
-                        const gain = ctx.createGain();
-                        osc.type = 'triangle';
-                        osc.frequency.setValueAtTime(freq, ctx.currentTime);
-                        gain.gain.setValueAtTime(0.15, ctx.currentTime);
-                        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
-                        osc.connect(gain);
-                        gain.connect(ctx.destination);
-                        osc.start();
-                        osc.stop(ctx.currentTime + 1.2);
-                    });
+                    try {
+                        chord.forEach(freq => {
+                            const osc = ctx.createOscillator();
+                            const gain = ctx.createGain();
+                            osc.type = 'triangle';
+                            osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                            gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
+                            osc.connect(gain);
+                            gain.connect(ctx.destination);
+                            osc.start();
+                            osc.stop(ctx.currentTime + 1.2);
+                        });
+                    } catch(e) {}
                 }, i * 1200);
             });
         }
